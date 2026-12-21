@@ -7,7 +7,7 @@ import pl.kurs.todo.repository.TodoRepository;
 import pl.kurs.todo.service.TodoService;
 import pl.kurs.todo.service.TodoServiceImpl;
 
-public class Application {
+public class TodoHttpServer {
 
     public static void main(String[] args) {
         TodoRepository repository = new InMemoryTodoRepository();

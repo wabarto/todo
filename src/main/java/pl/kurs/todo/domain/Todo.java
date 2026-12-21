@@ -31,7 +31,7 @@ public class Todo {
         this.id = newId;
     }
 
-    public void complete() {
+    public void complete() { // Tell, Don't Ask
         if (this.completed) {
             throw new IllegalStateException("Task is already completed");
         }
