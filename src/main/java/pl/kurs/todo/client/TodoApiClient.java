@@ -1,6 +1,8 @@
 package pl.kurs.todo.client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -14,6 +16,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 public class TodoApiClient {
 
@@ -81,6 +85,32 @@ public class TodoApiClient {
         );
 
         System.out.println(deleted.statusCode());
+
+
+        List<CompletableFuture<TodoResponse>> futures = Stream.of("1", "2", "3").map(
+                id -> CLIENT.sendAsync(
+                        HttpRequest.newBuilder()
+                                .uri(URI.create(BASE + "/" + id))
+                                .build(), HttpResponse.BodyHandlers.ofString()
+                ).thenApply(response -> {
+                    if (response.statusCode() != 200) {
+                        throw new IllegalStateException("HTTP " + response.statusCode());
+                    }
+
+                    try {
+                        return MAPPER.readValue(response.body(), TodoResponse.class);
+                    } catch (Exception e) {
+                        throw new IllegalStateException("JSON", e);
+                    }
+                })).toList();
+
+        List<TodoResponse> all = CompletableFuture
+                .allOf(futures.toArray(new CompletableFuture[0]))
+                .thenApply(ignored -> futures.stream()
+                        .map(CompletableFuture::join).toList())
+                .join();
+
+        all.forEach(t -> System.out.println("ASYNC id" + t.id()));
 
     }
 }
