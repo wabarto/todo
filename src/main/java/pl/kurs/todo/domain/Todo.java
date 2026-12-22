@@ -1,6 +1,7 @@
 package pl.kurs.todo.domain;
 
 import lombok.Getter;
+import pl.kurs.todo.exception.ValidationException;
 
 import java.time.LocalDateTime;
 
@@ -15,7 +16,7 @@ public class Todo {
 
     public Todo(Long id, String title, String description) {
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Title is required");
+            throw new ValidationException("Title is required");
         }
         this.id = id;
         this.title = title;
