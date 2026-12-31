@@ -48,4 +48,9 @@ public class InMemoryTodoRepository implements TodoRepository {
     public boolean existsById(Long id) {
         return store.containsKey(id);
     }
+
+    @Override
+    public String find(Long id, String test) {
+        return "123";
+    }
 }

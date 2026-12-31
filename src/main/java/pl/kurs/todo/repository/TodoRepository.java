@@ -12,4 +12,6 @@ public interface TodoRepository {
     List<Todo> findByCompleted(boolean completed);
     void deleteById(Long id);
     boolean existsById(Long id);
+
+    String find(Long id, String test);
 }

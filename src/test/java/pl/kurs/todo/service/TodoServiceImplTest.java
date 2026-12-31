@@ -1,17 +1,25 @@
 package pl.kurs.todo.service;
 
+import lombok.ToString;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.*;
 import pl.kurs.todo.dto.CreateTodoRequest;
 import pl.kurs.todo.dto.TodoResponse;
 import pl.kurs.todo.exception.TodoNotFoundException;
 import pl.kurs.todo.exception.ValidationException;
 import pl.kurs.todo.repository.InMemoryTodoRepository;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 
 public class TodoServiceImplTest {
@@ -136,6 +144,88 @@ public class TodoServiceImplTest {
                 .isThrownBy(() -> service.create(new CreateTodoRequest("Title", "description")));
     }
 
+    @Test
+    void shouldVerifyAllFieldsAtOnce() {
+        TodoResponse response = service.create(new CreateTodoRequest("Title", "Description"));
+
+        assertAll("fields",
+                () -> assertThat(response.id()).isNotNull(),
+                () -> assertThat(response.title()).isEqualTo("Title"),
+                () -> assertThat(response.description()).isEqualTo("Description")
+        );
+    }
+
+    @Test
+    void shouldFinishWithinReasonableTime() {
+        assertTimeout(Duration.ofMillis(500), () -> {
+            for (int i = 0; i < 100; i++) {
+                service.create(new CreateTodoRequest("todo", "desc"));
+            }
+        });
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void shouldRunOnlyOnLinux() {
+
+    }
+
+
+    @Test
+    @DisabledIfEnvironmentVariable(named = "CI", matches = ".+")
+    void shouldBeSkippedOnCiServer() {
+
+    }
+
+    @ParameterizedTest(name = "isBlank(\"{0}\") == true")
+    @ValueSource(strings = {"", " ", "\t", "\n"})
+    void shouldDetectBlankStrings(String input) {
+        assertThat(input.isBlank()).isTrue();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void shouldRejectNullAndEmptyTitle(String title) {
+        assertThatThrownBy(() -> service.create(new CreateTodoRequest(title, "description")))
+                .isInstanceOf(ValidationException.class);
+    }
+
+
+    @ParameterizedTest
+    @CsvSource({
+            "title, desc",
+            "title2, opis"
+    })
+    void shouldCreateTodo(String title, String description) {
+        TodoResponse response = service.create(new CreateTodoRequest(title, description));
+
+        assertThat(response.id()).isNotNull();
+    }
+
+    @ParameterizedTest
+    @MethodSource("todoTitles")
+    void shouldAcceptOnlyNonBlankTitles(String title, String description, boolean shouldSucceed) {
+        CreateTodoRequest request = new CreateTodoRequest(title, description);
+
+        if (shouldSucceed) {
+            assertThatNoException().isThrownBy(() -> service.create(request));
+        } else {
+            assertThatThrownBy(() -> service.create(request))
+                    .isInstanceOf(ValidationException.class);
+        }
+    }
+
+
+
+
+
+
+    static Stream<Arguments> todoTitles() {
+        return Stream.of(
+                Arguments.of("Title A", "Desc A", true),
+                Arguments.of("", "Desc B", false)
+        );
+    }
 
 
 }
